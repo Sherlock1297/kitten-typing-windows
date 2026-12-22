@@ -1,0 +1,8 @@
+# the built program and its settings
+/*.dll
+/*.exe
+/*.runtimeconfig.json
+/kitten-typing.json
+/build/
+bin/
+obj/
