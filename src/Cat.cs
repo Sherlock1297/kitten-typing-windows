@@ -87,12 +87,16 @@ sealed class Cat
         deskx = new(0, 150, 14), desky = new(0, 150, 14), phones = new(0, 130, 15);
     readonly Spring[] springs;
 
+    sealed class Flake { public double X, Y, R, V; }
+    readonly Flake[] flakes = new Flake[22];
+
     sealed class Paw { public double Until = Never, X, Y, GlowAt = Never; public Point[]? Glow; }
     readonly Paw left = new(), right = new();
 
     double now, last, active, keyAt = Never, mouseAt = Never, clickAt = Never, petStart = Never, kneadAt = Never,
         shutAt = Never, yarnAt = Never, swapAt = Never, blinkAt = Never;
-    bool keyLeft;
+    bool keyLeft, clickRight;
+    int taps;
     Coat? oldCoat;
     Point? cursor;
 
@@ -107,6 +111,8 @@ sealed class Cat
     {
         this.now = last = active = now;
         springs = [hx, hy, rot, lx, ly, rx, ry, lookx, looky, lid, wide, tail, curl, earL, earR, mx, my, lift, swing, deskx, desky, phones];
+        for (int i = 0; i < flakes.Length; i++)
+            flakes[i] = new Flake { X = Random.Shared.NextDouble() * W, Y = Random.Shared.NextDouble() * H, R = 1.2 + Random.Shared.NextDouble() * 2.6, V = 24 + Random.Shared.NextDouble() * 40 };
     }
 
     void Wake(double at) { now = active = at; yarnAt = Never; }
@@ -118,6 +124,7 @@ sealed class Cat
         bool isLeft = k.Code == 65 ? !keyLeft : k.Left;
         keyAt = at;
         keyLeft = isLeft;
+        taps++;
         var paw = isLeft ? left : right;
         paw.Until = at + 0.085; paw.X = k.X; paw.Y = k.Y - 7;
         paw.Glow = k.Quad; paw.GlowAt = at;
@@ -137,7 +144,7 @@ sealed class Cat
         cursor = new(x, y);
     }
 
-    public void Click(double at) { Wake(at); clickAt = mouseAt = at; }
+    public void Click(bool right, double at) { Wake(at); clickAt = mouseAt = at; clickRight = right; }
 
     public void Pet(double at)
     {
@@ -272,6 +279,11 @@ sealed class Cat
             if (Math.Abs(s.V) + Math.Abs(s.To - s.X) > 0.02) busy = true;
             else { s.X = s.To; s.V = 0; }
         }
+        foreach (var f in flakes)
+        {
+            f.Y += f.V * dt; f.X += Math.Sin(now + f.R * 9) * 8 * dt;
+            if (f.Y > H) { f.Y = 0; f.X = Random.Shared.NextDouble() * W; }
+        }
         return busy;
     }
 
@@ -395,6 +407,34 @@ sealed class Cat
         ArmPath(c, sx, sy, px, py); c.Stroke = k.Line; c.LineWidth = 1.7; c.RoundCap = true; c.DoStroke();
     }
 
+    static void DrawHat(Canvas2D c)
+    {
+        c.Save(); c.Translate(24, -46); c.Rotate(0.36);
+        c.Begin(); c.MoveTo(-36, -4); c.Bezier(-26, -44, 4, -64, 44, -50); c.Bezier(26, -42, 30, -24, 35, -4); c.Close();
+        c.Fill = "#d8413a"; c.DoFill();
+        c.Begin(); c.MoveTo(18, -34); c.Quad(24, -46, 40, -49); c.Stroke = "#b32e29"; c.LineWidth = 2; c.DoStroke();
+        Box(c, -44, -9, 87, 18, 9, "#fdfbf4"); Blob(c, 47, -49, 11, 11, "#fdfbf4"); c.Restore();
+    }
+
+    static void DrawScarf(Canvas2D c, double x, double y)
+    {
+        c.Save(); c.Translate(x, y + 46);
+        c.Save(); c.Translate(-38, 8); c.Rotate(0.12); Box(c, -11, 0, 24, 56, 4, "#c93a33");
+        c.Fill = "#fbe9df";
+        foreach (int v in new[] { 34, 42 }) { Poly(c, new(-11, v), new(13, v), new(13, v + 4), new(-11, v + 4)); c.DoFill(); }
+        c.Stroke = "#c93a33"; c.LineWidth = 2;
+        for (int i = -8; i < 13; i += 5) { c.Begin(); c.MoveTo(i, 55); c.LineTo(i, 62); c.DoStroke(); }
+        c.Restore();
+        c.Begin(); c.MoveTo(-55, -12); c.Quad(0, 12, 55, -12); c.Quad(62, 2, 54, 10); c.Quad(0, 32, -54, 10); c.Quad(-62, 2, -55, -12); c.Close();
+        c.Fill = "#d8413a"; c.DoFill();
+        c.Stroke = "#59781414"; c.LineWidth = 1.6;
+        foreach (int u in new[] { -34, -12, 12, 34 }) { c.Begin(); c.MoveTo(u, -2 - Math.Abs(u) * 0.1); c.LineTo(u + 4, 16 - Math.Abs(u) * 0.12); c.DoStroke(); }
+        c.Restore();
+    }
+
+    // Just the cat, sitting, for choosing a coat.
+    public static void DrawSitting(Canvas2D c, Coat k) => new Cat(0).DrawCat(c, k, new Look(), 0);
+
     void DrawCat(Canvas2D c, Coat k, Look opt, double dx)
     {
         double x = hx.X, y = hy.X, held = lift.X / 34;
@@ -417,6 +457,12 @@ sealed class Cat
             TailPath(c); c.LineWidth = 23; c.DoStroke();
         }
         TailPath(c); c.Stroke = k.Tail ?? k.Fur; c.LineWidth = 19; c.RoundCap = c.RoundJoin = true; c.DoStroke();
+        if (opt.Festive && curl.X < 0.3)
+        {
+            double tx = 291, ty = B - 72 - tail.X * 8;   // a bell on the tail
+            c.Begin(); c.MoveTo(tx - 10, ty + 3); c.LineTo(tx + 10, ty - 3); c.Stroke = "#d8413a"; c.LineWidth = 5; c.DoStroke();
+            Blob(c, tx + 3, ty + 9, 6.5, 6.5, "#efbf3f"); Blob(c, tx + 3, ty + 11, 1.6, 2.2, "#7a5512");
+        }
         foreach (var fx in feet)
         {
             Oval(c, fx, B - 8 + held * 9, 17, 13); c.Fill = k.Paws ?? k.Fur; c.DoFill();
@@ -466,12 +512,16 @@ sealed class Cat
             foreach (int d in new[] { -1, 1 }) { Box(c, d * 68 - 9, -22, 18, 46, 8, p[1]); Box(c, d * 79 - 4, -16, 8, 34, 4, p[2]); }
             c.Restore();
         }
+        if (opt.Festive) DrawHat(c);
         c.Restore();
+        if (opt.Festive) DrawScarf(c, x, y);
 
         DrawArm(c, sx + 27, sy, lx.X, ly.X + drop, k);
         DrawArm(c, sx - 27, sy, rx.X, ry.X + drop, k);
         c.Restore();
     }
+
+    static readonly string[] lights = ["#e2443c", "#efbf3f", "#3fa35c", "#4b84e0", "#e583a6"];
 
     static void Heart(Canvas2D c, double x, double y, double r)
     {
@@ -493,10 +543,20 @@ sealed class Cat
         Blob(c, px, py + 2, 21, 18, "#40000000", -0.35); Blob(c, px, py, 20.5, 17.5, opt.Mouse, -0.35);
         if (now - clickAt < 0.18)
         {
+            // Its buttons face us, like the keyboard: the left one is on our right.
+            double side = clickRight ? px - 24 : px;
             c.Save(); Oval(c, px, py, 20.5, 17.5, -0.35); c.Clip();
-            Poly(c, new(px, py), new(px + 24, py), new(px + 24, py + 24), new(px, py + 24)); c.Fill = opt.Caps.Accent; c.DoFill(); c.Restore();
+            Poly(c, new(side, py), new(side + 24, py), new(side + 24, py + 24), new(side, py + 24)); c.Fill = opt.Caps.Accent; c.DoFill(); c.Restore();
         }
         c.Begin(); c.MoveTo(px - 2, py + 6); c.LineTo(px + 1, py - 3); c.Stroke = opt.Caps.Accent; c.LineWidth = 3; c.RoundCap = true; c.DoStroke();
+        if (opt.Festive)
+        {
+            c.Begin(); c.MoveTo(72, B + 58);
+            for (int j = 0; j < 12; j++) c.Quad(83 + j * 23, B + 66, 94 + j * 23, B + 58);
+            c.Stroke = "#123d24"; c.LineWidth = 1.6; c.DoStroke();
+            for (int j = 0; j < 12; j++) { c.Alpha = (j + taps) % 3 != 0 ? 1 : 0.45; Blob(c, 83 + j * 23, B + 64, 4.6, 5.8, lights[j % 5]); }
+            c.Alpha = 1;
+        }
         c.Restore();
 
         double t = (now - swapAt) / SwapTime;
@@ -526,5 +586,8 @@ sealed class Cat
             c.Fill = "#cfd8ff";
             c.Text("z", 250, 128, 15, false); c.Text("z", 264, 108, 20, false); c.Text("z", 282, 82, 26, false);
         }
+        if (opt.Festive && opt.Snow)
+            foreach (var f in flakes) { c.Alpha = 0.85 * Math.Min(1, Math.Min(f.Y / 60, (H - f.Y) / 60)); Blob(c, f.X, f.Y, f.R, f.R, "#ffffff"); }
+        c.Alpha = 1;
     }
 }

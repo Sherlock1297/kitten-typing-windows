@@ -80,6 +80,7 @@ sealed class PetWindow : Window
         Every(66, () => { if (Visible && config.NewYear && !cat.Asleep) backdrop.InvalidateVisual(); });
         Every(500, CheckFullscreen);
         Every(5000, () => { if (Visible && !cat.Asleep) { cat.Fidget(Now); Go(); } });
+        Every(60_000, () => { if (Looks.FestiveNow(config.Festive, DateTime.Now) != look.Festive) ApplyLook(); });
         Music.Watch(playing => Dispatcher.BeginInvoke(() => { cat.Playing = playing; Go(); }));
         Go();
     }
@@ -137,7 +138,9 @@ sealed class PetWindow : Window
 
     public void ApplyLook()
     {
-        look = new Look { Highlight = config.Highlight, Outline = config.Outline, Caps = Looks.Keycaps[config.Keycaps], Phones = Looks.Headphones[config.Headphones] };
+        bool festive = Looks.FestiveNow(config.Festive, DateTime.Now);
+        // The backdrop has its own snow.
+        look = new Look { Highlight = config.Highlight, Outline = config.Outline, Festive = festive, Snow = !config.NewYear, Caps = Looks.Keycaps[festive ? "festive" : config.Keycaps], Phones = Looks.Headphones[config.Headphones] };
         var g = new DrawingGroup();
         using (var dc = g.Open()) Cat.DrawDesk(new Canvas2D(dc), look.Caps, config.Letters);
         g.Freeze();
@@ -184,6 +187,7 @@ sealed class PetWindow : Window
 
     public void Wear(string coat)
     {
+        if (!Shown) Toggle();
         if (coat == config.Coat) return;
         cat.Swap(Looks.Coats[config.Coat], Now);
         config.Coat = coat;
@@ -218,7 +222,7 @@ sealed class PetWindow : Window
         {
             int state = Native.GetAsyncKeyState(i + 1);
             bool down = (state & 0x8000) != 0;
-            if (!button[i] && (down || (state & 1) != 0)) { cat.Click(Now); Sounds.Play(config.MouseSound, config.Volume); Go(); }
+            if (!button[i] && (down || (state & 1) != 0)) { cat.Click(i == 1, Now); Sounds.Play(config.MouseSound, config.Volume); Go(); }
             button[i] = down;
         }
     }
@@ -282,7 +286,16 @@ sealed class PetWindow : Window
         Go();
     }
 
-    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) => Wear(Looks.NextCoat(config.Coat));
+    CoatPicker? picker;
+
+    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
+    {
+        if (cat.Held) return;
+        if (picker != null) { picker.Dismiss(); return; }
+        picker = new CoatPicker(config.Coat, new Rect(StageX, StageY, StageW, StageH), Wear);
+        picker.Closed += (_, _) => picker = null;
+        picker.Show();
+    }
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {

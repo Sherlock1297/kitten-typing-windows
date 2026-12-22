@@ -20,6 +20,7 @@ sealed class Config
     public bool Letters { get; set; }
     public string Keycaps { get; set; } = "cream";
     public string Headphones { get; set; } = "orange";
+    public string Festive { get; set; } = "auto";
     public string KeySound { get; set; } = "none";
     public string MouseSound { get; set; } = "none";
     public bool CatSounds { get; set; }
@@ -36,6 +37,7 @@ sealed class Config
         if (!Looks.Coats.ContainsKey(c.Coat ?? "")) c.Coat = "tuxedo";
         if (!Looks.Keycaps.ContainsKey(c.Keycaps ?? "")) c.Keycaps = "cream";
         if (!Looks.Headphones.ContainsKey(c.Headphones ?? "")) c.Headphones = "orange";
+        if (c.Festive is not ("on" or "off")) c.Festive = "auto";
         c.KeySound ??= "none";
         c.MouseSound ??= "none";
         c.Scale = Math.Clamp(c.Scale, 0.4, 2);

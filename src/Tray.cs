@@ -37,6 +37,8 @@ sealed class Tray : IDisposable
             ("20", "20%"), ("40", "40%"), ("70", "70%"), ("100", "100%")));
         menu.Items.Add(Item("Мурчание", () => config.CatSounds, () => Set(_ => config.CatSounds ^= true)("")));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Choice("Новогодний наряд", () => config.Festive, Set(v => config.Festive = v),
+            ("auto", "Сам, с 1 декабря по 1 января"), ("on", "Всегда"), ("off", "Никогда")));
         menu.Items.Add(Item("Новогодний фон", () => config.NewYear, () => Set(_ => config.NewYear ^= true)("")));
         menu.Items.Add(Item("Буквы на клавишах", () => config.Letters, () => Set(_ => config.Letters ^= true)("")));
         menu.Items.Add(Item("Белый контур", () => config.Outline, () => Set(_ => config.Outline ^= true)("")));

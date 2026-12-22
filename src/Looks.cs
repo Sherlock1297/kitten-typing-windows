@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace KittenTyping;
 
@@ -17,7 +16,7 @@ sealed record Keycaps(string Base, string Key, string Mod, string Accent, string
 
 sealed class Look
 {
-    public bool Highlight = true, Outline;
+    public bool Highlight = true, Outline, Festive, Snow = true;
     public string Mouse = "#fbfaf1";
     public Keycaps Caps = Looks.Keycaps["cream"];
     public string[] Phones = Looks.Headphones["orange"];
@@ -67,6 +66,7 @@ static class Looks
         ["pink"] = new("#7c2549", "#ffe6ee", "#ff9dbd", "#ff4f8a", "#7c2549"),
         ["night"] = new("#0f1220", "#2b3150", "#1f2440", "#7c8cff", "#c9d0ff"),
         ["lavender"] = new("#443a66", "#f4f0ff", "#cfc2f2", "#8f74dd", "#443a66"),
+        ["festive"] = new("#1d5a37", "#fbf6ec", "#e8c9c5", "#d8372f", "#1d5a37"),
     };
 
     public static readonly Dictionary<string, string[]> Headphones = new()
@@ -78,9 +78,7 @@ static class Looks
         ["pink"] = ["#ffd3e0", "#ff8fb3", "#fff0f5"],
     };
 
-    public static string NextCoat(string name)
-    {
-        var names = Coats.Keys.ToList();
-        return names[(names.IndexOf(name) + 1) % names.Count];
-    }
+    // "auto" is December and New Year's Day.
+    public static bool FestiveNow(string setting, DateTime date) =>
+        setting is "on" or "off" ? setting == "on" : date.Month == 12 || date is { Month: 1, Day: 1 };
 }

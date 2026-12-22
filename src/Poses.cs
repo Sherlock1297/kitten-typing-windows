@@ -38,7 +38,10 @@ static class Poses
             ("sit", "black", new(), (_, _, _) => { }, 1),
             ("type A", "black", new(), (c, t, at) => { if (at(.5)) c.Press(38, t); }, .58),
             ("type L", "black", new(), (c, t, at) => { if (at(.2)) c.Press(38, t); if (at(.5)) c.Press(46, t); }, .58),
-            ("mouse", "black", new(), (c, t, at) => { if (at(0)) c.Move(5, 5, t); if (at(.4)) { c.Move(90, 40, t); c.Click(t); } }, .56),
+            ("mouse L", "black", new(), (c, t, at) => { if (at(0)) c.Move(5, 5, t); if (at(.4)) { c.Move(90, 40, t); c.Click(false, t); } }, .56),
+            ("mouse R", "black", new(), (c, t, at) => { if (at(0)) c.Move(5, 5, t); if (at(.4)) { c.Move(90, 40, t); c.Click(true, t); } }, .56),
+            ("festive", "tuxedo", new() { Festive = true, Caps = Looks.Keycaps["festive"] }, (c, t, at) => { if (at(.8)) c.Press(65, t); }, .87),
+            ("festive, music", "cow", new() { Festive = true, Snow = false, Caps = Looks.Keycaps["festive"] }, (c, _, _) => c.Playing = true, 1.5),
             ("asleep", "black", new(), (c, t, at) => { if (at(0)) c.FallAsleep(t); }, 2),
             ("petted", "orange", new(), (c, t, _) => c.Pet(t), 1.3),
             ("held", "black", new(), (c, t, at) => { if (at(.1)) c.Grab(t); if (t is > .2 and < .5) c.Drag(14, -6, t); }, .7),
@@ -62,7 +65,7 @@ static class Poses
                 i++;
                 dc.PushClip(new RectangleGeometry(cell));
                 dc.PushTransform(new MatrixTransform(.7, 0, 0, .7, cell.X, cell.Y));
-                if (name == "headphones" || name == "petted" || name == "tuxedo") Backdrop.Draw(dc, 3);
+                if (name is "petted" or "festive, music") Backdrop.Draw(dc, 3);
                 dc.PushTransform(new TranslateTransform(cat.DeskX, cat.DeskY));
                 Cat.DrawDesk(new Canvas2D(dc), look.Caps, name == "type L");
                 dc.Pop();
